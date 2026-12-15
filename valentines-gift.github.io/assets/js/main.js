@@ -1,84 +1,83 @@
-const welcomeMessage = document.querySelector('.welcome-message');
-const startButton = document.querySelector('.start-button');
-const giftContainer = document.querySelector('.gift-container');
-const giftBox = document.querySelector('.gift-box');
-const gallery = document.querySelector('.gallery');
-const floatingHeartsContainer = document.querySelector('.floating-hearts');
-const musicToggle = document.querySelector('.music-toggle');
-let isOpen = false;
-let isPlaying = false;
+const startButton = document.querySelector(".start-button");
+const giftContainer = document.querySelector(".gift-container");
+const giftBox = document.querySelector(".gift-box");
+const gallery = document.querySelector(".gallery");
+const flowers = document.querySelector(".flowers");
+const musicButton = document.querySelector(".music-toggle");
+const music = document.querySelector("audio");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-// Create audio element
-const bgMusic = new Audio('assets/audio/Ariana_Grande_-_God_is_A_Woman.mp3');
-bgMusic.loop = true;
-
-// Event listener for start button
-startButton.addEventListener('click', () => {
-    welcomeMessage.classList.add('hide');
-    setTimeout(() => {
-        giftContainer.classList.add('show');
-        createHeartBurst();
-    }, 500);
-});
-
-// Event listener for gift box
-giftBox.addEventListener('click', () => {
-    if (!isOpen) {
-        giftBox.classList.add('open');
-        setTimeout(() => {
-            gallery.classList.add('show');
-            createHeartBurst();
-        }, 1000);
-        isOpen = true;
-    }
-});
-
-// Music toggle
-musicToggle.addEventListener('click', () => {
-    if (isPlaying) {
-        bgMusic.pause();
-        musicToggle.innerHTML = '<i class="fas fa-music"></i>';
-    } else {
-        bgMusic.play();
-        musicToggle.innerHTML = '<i class="fas fa-pause"></i>';
-    }
-    isPlaying = !isPlaying;
-});
-
-// Function to create floating "hearts" (actually flowers)
-function createHeart() {
-    const heart = document.createElement('div');
-    heart.classList.add('heart'); // Keeping the class name
-
-    // Random position
-    heart.style.left = Math.random() * 100 + 'vw';
-    heart.style.top = '100vh';
-
-    // Random size
-    const size = Math.random() * 20 + 15;
-    heart.style.fontSize = size + 'px';
-
-    // Random animation duration
-    const duration = Math.random() * 3 + 2;
-    heart.style.animation = `floatFlower ${duration}s linear`;
-
-    floatingHeartsContainer.appendChild(heart);
-
-    setTimeout(() => {
-        heart.remove();
-    }, duration * 3000);
+function showGift() {
+  document.querySelector(".welcome-message").classList.add("hide");
+  setTimeout(
+    () => {
+      giftContainer.classList.add("show");
+      giftBox.disabled = false;
+      giftBox.focus({ preventScroll: true });
+      scatterFlowers();
+    },
+    reducedMotion.matches ? 0 : 500,
+  );
 }
 
-// Function for burst effect
-function createHeartBurst() {
-    for (let i = 0; i < 30; i++) {
-        setTimeout(createHeart, i * 100);
-    }
+function openGift() {
+  giftBox.disabled = true;
+  giftBox.classList.add("open");
+  setTimeout(
+    () => {
+      giftContainer.hidden = true;
+      gallery.hidden = false;
+      gallery.focus({ preventScroll: true });
+      scatterFlowers();
+    },
+    reducedMotion.matches ? 0 : 1000,
+  );
 }
 
-// Create floating flowers periodically
+function floatFlower() {
+  if (reducedMotion.matches || document.hidden) return;
+  const flower = document.createElement("span");
+  flower.className = "flower";
+  flower.style.left = `${Math.random() * 100}vw`;
+  flower.style.fontSize = `${15 + Math.random() * 20}px`;
+  flower.style.animationDuration = `${2 + Math.random() * 3}s`;
+  flower.addEventListener("animationend", () => flower.remove(), {
+    once: true,
+  });
+  flowers.append(flower);
+}
+
+function scatterFlowers() {
+  if (reducedMotion.matches) return;
+  for (let i = 0; i < 30; i++) setTimeout(floatFlower, i * 100);
+}
+
+function updateMusicButton() {
+  const playing = !music.paused;
+  musicButton.setAttribute("aria-pressed", String(playing));
+  musicButton.querySelector("i").className = playing
+    ? "fas fa-pause"
+    : "fas fa-music";
+}
+
+async function toggleMusic() {
+  if (!music.paused) {
+    music.pause();
+    return;
+  }
+  try {
+    await music.play();
+  } catch {
+    updateMusicButton();
+  }
+}
+
+startButton.addEventListener("click", showGift, { once: true });
+giftBox.addEventListener("click", openGift, { once: true });
+musicButton.addEventListener("click", toggleMusic);
+music.addEventListener("playing", updateMusicButton);
+music.addEventListener("pause", updateMusicButton);
+
 setInterval(() => {
-    if (Math.random() > 0.7) {
-        createHeart();
-    }
+  if (Math.random() > 0.7) floatFlower();
 }, 500);
